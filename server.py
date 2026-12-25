@@ -12,9 +12,9 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from listener_agent.hardcoded.demo_contrast import CONDITIONS, LISTENER, shipped_instruction
-from listener_agent.hardcoded.env import SandboxEnv
-from listener_agent.hardcoded.world import World
+from listener_agent.agents.hardcoded.demo_contrast import CONDITIONS, LISTENER, shipped_instruction
+from listener_agent.agents.hardcoded.env import SandboxEnv
+from listener_agent.agents.hardcoded.world import World
 from listener_agent.maps import MAPS_DIR
 
 DATA = HERE / 'data'

@@ -1,3 +1,24 @@
+# Navigation participant studies
+
+GitHub Pages serves both studies from `docs/`. Each study has its own configuration, DataPipe experiment, browser storage and Prolific completion code.
+
+| Study | Pages path | Configuration |
+|---|---|---|
+| Listener | `/navigation_participantUI/` | `docs/config.js` |
+| Speaker | `/navigation_participantUI/speaker/` | `docs/speaker/config.js` |
+
+## Speaker pilot
+
+The speaker page runs six Predict rounds followed by nine Select trials. The bare URL previews condition 0 without uploading. Append `?condition=0` through `?condition=11` to preview other cells. Run the local server described below and open `/speaker/`. The speaker build uses the shared pinned DataPipe client in `docs/vendor/`.
+
+Use a separate 12-condition DataPipe experiment. Set `experimentId`, Prolific `studyId`, `completionCode`, approved `consent` and `enabled` in the speaker config. Test storage and return before recruitment. Use this entry URL
+
+```text
+https://hannahguan.github.io/navigation_participantUI/speaker/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
+```
+
+Regenerate the speaker assets from the research repo using `human_speaker_study/participant_ui/build.py --pages`. Existing deployment settings are preserved. The listener build and analysis scripts below apply only to the listener study.
+
 # Human listener participant study
 
 The current site is **`docs/`**: a standalone GitHub Pages experiment. Each participant completes **one condition**, then data is saved to DataPipe and the Prolific return button becomes available. The planned pilot is 15 participants, targeting 3 per condition, with an estimated duration of 3 minutes and no time cutoff.

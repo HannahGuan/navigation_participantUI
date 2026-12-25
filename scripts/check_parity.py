@@ -3,12 +3,12 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-from listener_agent.hardcoded.config import get_preset
-from listener_agent.hardcoded.env import SandboxEnv
-from listener_agent.hardcoded.world import World
+from listener_agent.agents.hardcoded.config import get_preset
+from listener_agent.agents.hardcoded.env import SandboxEnv
+from listener_agent.agents.hardcoded.world import World
 from listener_agent.maps import MAPS_DIR
 root=Path(__file__).resolve().parents[2]
-lib=json.loads((root/'capacity_pilot/trajectories.json').read_text())
+lib=json.loads((root/'pilots/capacity_pilot/trajectories.json').read_text())
 out={}
 for mid in lib['maps']:
     w=World.load(MAPS_DIR/(mid+'.json'))

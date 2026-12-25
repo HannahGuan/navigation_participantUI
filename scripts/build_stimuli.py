@@ -6,13 +6,13 @@ import sys
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
-from listener_agent.hardcoded.env import SandboxEnv
-from listener_agent.hardcoded.config import get_preset
-from listener_agent.hardcoded.world import World
-from listener_agent.hardcoded.demo_contrast import CONDITIONS, LISTENER, shipped_instruction
+from listener_agent.agents.hardcoded.env import SandboxEnv
+from listener_agent.agents.hardcoded.config import get_preset
+from listener_agent.agents.hardcoded.world import World
+from listener_agent.agents.hardcoded.demo_contrast import CONDITIONS, LISTENER, shipped_instruction
 from listener_agent.maps import MAPS_DIR
 
-library_path = ROOT / 'capacity_pilot/trajectories.json'
+library_path = ROOT / 'pilots/capacity_pilot/trajectories.json'
 library = json.loads(library_path.read_text())
 profiles = {k: v['capabilities'] for k,v in library['personas'].items()}
 worlds = {}
