@@ -39,7 +39,7 @@ async function boot() {
         params.get("STUDY_ID") !== CONFIG.studyId || params.has("condition") || params.has("preview")) {
       return message("Invalid link", "Open this study from Prolific.");
     }
-    storageKey = ["speaker-v2", CONFIG.experimentId, CONFIG.studyId, params.get("PROLIFIC_PID")].join(":");
+    storageKey = ["speaker-v3", CONFIG.experimentId, CONFIG.studyId, params.get("PROLIFIC_PID")].join(":");
     await navigator.locks.request(storageKey, {ifAvailable:true}, async lock => {
       if (!lock) return message("Already open", "Continue in the original tab.");
       message("Opening study…", "Please keep this tab open.");
@@ -70,14 +70,34 @@ async function boot() {
   }
 }
 
+function newSelectOrder() {
+  const ids = DATA.choose.map(item => item.id);
+  // Keep the same maps when comparing conditions in the local review toolbar.
+  if (offlineCells && params.has("order")) {
+    const order = params.get("order").split(",");
+    if (order.length === ids.length && ids.every(id => order.includes(id))) return order;
+  }
+  // Fisher–Yates shuffle without replacement, independent of listener assignment.
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+
 async function start(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 12) throw Error();
   S ??= {
-    protocol:"speaker_v2", condition:index, history:"C1", fov:DATA.fov,
+    protocol:"speaker_v3", condition:index, history:"C1", fov:DATA.fov,
     participant_id:params.get("PROLIFIC_PID"), study_id:params.get("STUDY_ID"),
     session_id:params.get("SESSION_ID"), i:0, t0:Date.now(),
-    quizTries:0, beliefs:[], choose:{}, log:[],
+    quizTries:0, beliefs:[], select_order:newSelectOrder(), choose:{}, log:[],
   };
+  const items = new Map(DATA.choose.map(item => [item.id, item]));
+  if (S.select_order.length !== items.size || !DATA.choose.every(item => S.select_order.includes(item.id))) {
+    throw Error("Saved Select order does not match the study");
+  }
+  DATA.choose = S.select_order.map(id => items.get(id));
   if (!saveProgress()) return;
   trips = offlineCells ? offlineCells[index] : await fetch("./trips-" + index + ".json").then(r => {
     if (!r.ok) throw Error();
@@ -96,7 +116,7 @@ async function start(index) {
 
 function complete() {
   progress(3);
-  const card = message("Thank you", "Your responses were received. Return to Prolific to complete your submission.");
+  const card = message("Thank you", "We received your responses. Return to Prolific to finish.");
   const button = h('<button class="btn">Return to Prolific</button>');
   button.onclick = () => location.assign("https://app.prolific.com/submissions/complete?cc=" + CONFIG.completionCode);
   card.append(button);
@@ -126,7 +146,7 @@ async function done() {
     S = {session_id:S.session_id, received:true};
     if (saveProgress()) complete();
   } catch {
-    const card = message("Upload not confirmed", "Your responses are saved in this browser. Check your connection and retry. If this continues, contact the researcher.");
+    const card = message("Upload not confirmed", "Your answers are saved here. Check your connection and retry. If it fails again, contact the researcher.");
     const retry = h('<button class="btn">Retry upload</button>');
     retry.onclick = done;
     card.append(retry);
