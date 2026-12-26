@@ -1,9 +1,8 @@
 // Public settings. Use a dedicated speaker experiment and approved consent.
 const CONFIG = Object.freeze({
-  enabled: false,
+  enabled: true,
   experimentId: "7CTGnBiIWq3A",
-  studyId: "",
-  completionCode: "",
+  completionCode: "CCIEST0C",
   consent: `Taking part in this psychology study is voluntary. You may decline any question or stop at any time without penalty. Some questions are required to continue.
 
 The study takes about 12 minutes. See the Prolific listing for payment. You may experience ordinary screen or reading fatigue. You can stop if you feel uncomfortable. There is no guaranteed personal benefit.

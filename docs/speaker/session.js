@@ -36,10 +36,10 @@ async function boot() {
       return message("Study closed", "This study is not accepting responses.");
     }
     if (keys.some(k => params.getAll(k).length !== 1 || !/^[\w-]+$/.test(params.get(k))) ||
-        params.get("STUDY_ID") !== CONFIG.studyId || params.has("condition") || params.has("preview")) {
+        params.has("condition") || params.has("preview")) {
       return message("Invalid link", "Open this study from Prolific.");
     }
-    storageKey = ["speaker-v3", CONFIG.experimentId, CONFIG.studyId, params.get("PROLIFIC_PID")].join(":");
+    storageKey = ["speaker-v3", CONFIG.experimentId, params.get("STUDY_ID"), params.get("PROLIFIC_PID")].join(":");
     await navigator.locks.request(storageKey, {ifAvailable:true}, async lock => {
       if (!lock) return message("Already open", "Continue in the original tab.");
       message("Opening study…", "Please keep this tab open.");
