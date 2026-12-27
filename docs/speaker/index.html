@@ -39,7 +39,9 @@ svg.map image,svg.map use{image-rendering:pixelated}
 textarea,input[type=text]{width:100%;border:1px solid #c5c8d0;border-radius:10px;padding:12px 13px;font:inherit;color:inherit;background:#fff}
 textarea{min-height:150px;resize:vertical;line-height:1.55}
 textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-label.f{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
+#word-count{display:block;text-align:right;font-size:13px;color:var(--ink2);margin:4px 0 12px;font-variant-numeric:tabular-nums}
+#word-count.ready{color:#04694a}
+label.f{display:block;text-wrap:balance;font-size:13px;font-weight:650;margin:14px 0 6px}
 .cand{display:flex;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-size:15.5px;line-height:1.5;color:inherit}
 .cand:hover{border-color:#c5c8d0}.cand:disabled{opacity:1;color:var(--ink2);background:#f8f9fb;cursor:default;border-color:var(--line)}.cand.on{border-color:var(--acc);background:#eef3fd}
 .cand b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:14px}.cand.on b{background:var(--acc);color:#fff}
@@ -266,19 +268,47 @@ function checkCat(){
 }
 
 const sq=s=>s.replace(/\bcells\b/g,"squares").replace(/\bcell\b/g,"square");
+const MIN_REASON_WORDS = 5;
+function countWords(text){
+  // Ignore punctuation-only entries and count contractions as one word.
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’‐‑-][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu) || []).length;
+}
 function choose(k){return()=>{const it=DATA.choose[k];let pick=S.choose[it.id]?.letter||null;
   const n=h(`<div><div class="row" style="justify-content:space-between;margin-bottom:14px"><h1 style="margin:0;font-size:28px">Choice ${k+1} of ${DATA.choose.length}</h1></div>
   <div class="layout"><div class="slot"></div><aside>${abilityCard()}<div class="card"><h2>Which route is better for this cat?</h2>
   <p class="small route-rule">If both routes work, choose the shorter one.</p>
-  <label class="f" for="reason">Explain your reasoning in one short sentence.</label>
-  <input id="reason" type="text" class="why" placeholder="Type here, then choose A or B" style="margin-bottom:14px">
+  <label class="f" for="reason">Explain your reasoning in one short sentence (at least ${MIN_REASON_WORDS} words).</label>
+  <input id="reason" type="text" class="why" placeholder="Type here, then choose A or B" aria-describedby="word-count">
+  <output id="word-count" for="reason" aria-live="polite"></output>
   <button class="cand" data-l="A" disabled><b>A</b><span>${sq(it.A)}</span></button><button class="cand" data-l="B" disabled><b>B</b><span>${sq(it.B)}</span></button>
-  <div class="err" hidden></div><button class="btn nx" style="margin-top:8px;width:100%">${k===DATA.choose.length-1?(preview?"Finish preview":"Submit responses"):"Confirm choice"}</button></div></aside></div></div>`);
+  <button disabled class="btn nx" style="margin-top:8px;width:100%">${k===DATA.choose.length-1?(preview?"Finish preview":"Submit responses"):"Confirm choice"}</button></div></aside></div></div>`);
   n.querySelector(".slot").replaceWith(board(it.map));
-  const why=n.querySelector(".why"),cs=n.querySelectorAll(".cand"),paint=()=>cs.forEach(c=>{c.classList.toggle("on",c.dataset.l===pick);c.disabled=!why.value.trim()});
-  if(S.choose[it.id])why.value=S.choose[it.id].reason;why.oninput=paint;cs.forEach(c=>c.onclick=()=>{pick=c.dataset.l;paint()});paint();
-  n.querySelector(".nx").onclick=()=>{const e=n.querySelector(".err");e.hidden=false;if(!why.value.trim()){e.textContent="Enter your reason first.";return}if(!pick){e.textContent="Choose A or B to continue.";return}
-    S.choose[it.id]={map:it.map,order:it.slots,elapsed_ms:Date.now()-S.t0,letter:pick,slot:it.slots[pick==="A"?0:1],reason:why.value.trim()};next()};show(n,2)}}
+  const why=n.querySelector(".why"), counter=n.querySelector("#word-count");
+  const candidates=n.querySelectorAll(".cand"), confirm=n.querySelector(".nx");
+  function paint(){
+    const count=countWords(why.value), ready=count>=MIN_REASON_WORDS;
+    counter.textContent=count+" "+(count===1?"word":"words")+(ready?" · Minimum met":"");
+    counter.classList.toggle("ready",ready);
+    if(!ready) pick=null;
+    candidates.forEach(c=>{
+      c.classList.toggle("on",c.dataset.l===pick);
+      c.disabled=!ready;
+    });
+    confirm.disabled=!ready || !pick;
+  }
+  why.value=S.choose[it.id]?.reason || "";
+  why.oninput=paint;
+  candidates.forEach(c=>c.onclick=()=>{pick=c.dataset.l;paint()});
+  paint();
+  confirm.onclick=()=>{
+    const reason=why.value.trim(), count=countWords(reason);
+    if(count<MIN_REASON_WORDS || !pick) return;
+    S.choose[it.id]={map:it.map,order:it.slots,elapsed_ms:Date.now()-S.t0,letter:pick,
+      slot:it.slots[pick==="A"?0:1],reason,reason_word_count:count,reason_min_words:MIN_REASON_WORDS};
+    next();
+  };
+  show(n,2);
+}}
 
 const FLOW=[{name:"Welcome",fn:welcome},{name:"Rules",fn:rules1},{name:"Your cat",fn:showCat},{name:"Quiz",fn:checkCat},
   ...DATA.choose.map((_,k)=>({name:"Choose "+(k+1),fn:choose(k)})),
