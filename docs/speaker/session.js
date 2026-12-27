@@ -2,6 +2,8 @@
 const params = new URLSearchParams(location.search);
 const keys = ["PROLIFIC_PID", "STUDY_ID", "SESSION_ID"];
 const preview = !keys.some(key => params.has(key));
+// Temporary D2 top-up only. Set to null to restore direct assignment.
+const topUpConditions = [1, 3, 5];
 let storageKey;
 
 function message(title, body) {
@@ -58,7 +60,9 @@ async function boot() {
       if (!S) {
         localStorage.setItem(storageKey, "null");
         const index = await DataPipe.getCondition({experiment_id:CONFIG.experimentId});
-        await start(index);
+        if (!Number.isInteger(index) || index < 0 || index >= 12) throw Error();
+        const cell = topUpConditions ? topUpConditions[index % topUpConditions.length] : index;
+        await start(cell, index);
       } else {
         await start(S.condition);
       }
@@ -85,10 +89,11 @@ function newSelectOrder() {
   return ids;
 }
 
-async function start(index) {
+async function start(index, rawIndex = null) {
   if (!Number.isInteger(index) || index < 0 || index >= 12) throw Error();
   S ??= {
     protocol:"speaker_d2_trips_v1", history:"D2+trips", condition:index,
+    datapipe_condition:rawIndex,
     history_set:"H"+(1+Math.floor(index/4)), example_maps:DATA.examples[index].map(ep=>ep.map),
     profile:DATA.profiles[index % 4], abilities:{jump:!!(index & 1), swim:!!(index & 2)},
     participant_id:params.get("PROLIFIC_PID"), study_id:params.get("STUDY_ID"),
