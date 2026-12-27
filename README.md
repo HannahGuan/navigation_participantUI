@@ -9,9 +9,9 @@ GitHub Pages serves both studies from `docs/`. Each study has its own configurat
 
 ## Speaker pilot
 
-The speaker page runs six Predict rounds followed by six Select trials in random order. The session stores the order in `select_order`. The bare URL previews condition 0 without uploading. Append `?condition=0` through `?condition=11` to preview other cells. Run the local server described below and open `/speaker/`. The speaker build uses the shared pinned DataPipe client in `docs/vendor/`.
+The speaker page shows the cat’s fixed abilities alongside the first two paths from its assigned history set, checks comprehension and runs six Select trials in random order. It reuses the 12 DataPipe indices with profile determined by index modulo four (neither, jump, swim, both). Files have protocol speaker_d2_trips_v1 and an empty beliefs array. C1 files have protocol speaker_v3. The session stores the order in `select_order`. The bare URL previews condition 0 without uploading. Append `?condition=0` through `?condition=11` to preview other cells. Run the local server described below and open `/speaker/`. The speaker build uses the shared pinned DataPipe client in `docs/vendor/`.
 
-Use a separate 12-condition DataPipe experiment. Keep all three Prolific URL parameters. Set `experimentId`, `completionCode`, approved `consent` and `enabled` in the speaker config. Test storage and return before recruitment. Use this entry URL
+Keep the 12-condition speaker experiment separate from the listener experiment. Keep all three Prolific URL parameters. Set `experimentId`, `completionCode`, approved `consent` and `enabled` in the speaker config. Test storage and return before recruitment. Use this entry URL
 
 ```text
 https://hannahguan.github.io/navigation_participantUI/speaker/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}

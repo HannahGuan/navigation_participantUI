@@ -7,7 +7,7 @@ const CONFIG = Object.freeze({
 
 The study takes about 12 minutes. See the Prolific listing for payment. You may experience ordinary screen or reading fatigue. You can stop if you feel uncomfortable. There is no guaranteed personal benefit.
 
-This browser saves your progress. When you finish, DataPipe sends your answers, written reasons, timing, trip reviews and Prolific IDs to the research team for analysis. Please leave personal details out of your answers. We will protect your privacy in published reports.
+This browser saves your progress. When you finish, DataPipe sends your answers, written reasons, timing, comprehension check results and Prolific IDs to the research team for analysis. Please leave personal details out of your answers. We will protect your privacy in published reports.
 
 For questions or concerns, message the researcher on Prolific.
 

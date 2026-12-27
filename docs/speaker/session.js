@@ -31,7 +31,7 @@ async function boot() {
       if (!/^([0-9]|1[01])$/.test(cell)) throw Error();
       return await start(Number(cell));
     }
-    if (offlineCells || !CONFIG.enabled || !CONFIG.experimentId.trim() ||
+    if (offline || !CONFIG.enabled || !CONFIG.experimentId.trim() ||
         !CONFIG.consent.trim() || !/^[a-zA-Z0-9]+$/.test(CONFIG.completionCode)) {
       return message("Study closed", "This study is not accepting responses.");
     }
@@ -39,7 +39,7 @@ async function boot() {
         params.has("condition") || params.has("preview")) {
       return message("Invalid link", "Open this study from Prolific.");
     }
-    storageKey = ["speaker-v3", CONFIG.experimentId, params.get("STUDY_ID"), params.get("PROLIFIC_PID")].join(":");
+    storageKey = ["speaker-d2-trips-v1", CONFIG.experimentId, params.get("STUDY_ID"), params.get("PROLIFIC_PID")].join(":");
     await navigator.locks.request(storageKey, {ifAvailable:true}, async lock => {
       if (!lock) return message("Already open", "Continue in the original tab.");
       message("Opening study…", "Please keep this tab open.");
@@ -73,7 +73,7 @@ async function boot() {
 function newSelectOrder() {
   const ids = DATA.choose.map(item => item.id);
   // Keep the same maps when comparing conditions in the local review toolbar.
-  if (offlineCells && params.has("order")) {
+  if (offline && params.has("order")) {
     const order = params.get("order").split(",");
     if (order.length === ids.length && ids.every(id => order.includes(id))) return order;
   }
@@ -88,10 +88,14 @@ function newSelectOrder() {
 async function start(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 12) throw Error();
   S ??= {
-    protocol:"speaker_v3", condition:index, history:"C1", fov:DATA.fov,
+    protocol:"speaker_d2_trips_v1", history:"D2+trips", condition:index,
+    history_set:"H"+(1+Math.floor(index/4)), example_maps:DATA.examples[index].map(ep=>ep.map),
+    profile:DATA.profiles[index % 4], abilities:{jump:!!(index & 1), swim:!!(index & 2)},
     participant_id:params.get("PROLIFIC_PID"), study_id:params.get("STUDY_ID"),
     session_id:params.get("SESSION_ID"), i:0, t0:Date.now(),
-    quizTries:0, beliefs:[], select_order:newSelectOrder(), choose:{}, log:[],
+    quizTries:0, checkPassed:false, select_order:newSelectOrder(), choose:{},
+    // Preserve the required DataPipe field. D2 collects no predictions.
+    beliefs:[],
   };
   const items = new Map(DATA.choose.map(item => [item.id, item]));
   if (S.select_order.length !== items.size || !DATA.choose.every(item => S.select_order.includes(item.id))) {
@@ -99,11 +103,6 @@ async function start(index) {
   }
   DATA.choose = S.select_order.map(id => items.get(id));
   if (!saveProgress()) return;
-  trips = offlineCells ? offlineCells[index] : await fetch("./trips-" + index + ".json").then(r => {
-    if (!r.ok) throw Error();
-    return r.json();
-  });
-  if (trips.length !== 6) throw Error();
   // Flip the two single-ability profiles. Each ability level sees both orders.
   if ([1,2].includes(index % 4)) {
     for (const item of DATA.choose) {
@@ -125,7 +124,7 @@ function complete() {
 async function done() {
   progress(3);
   if (preview) return message("Preview complete", "No responses were uploaded.");
-  if (S.beliefs.length !== 6 || !DATA.choose.every(item => S.choose[item.id]) || !S.consentedAt) {
+  if (!S.checkPassed || !DATA.choose.every(item => S.choose[item.id]) || !S.consentedAt) {
     return message("Incomplete session", "Please contact the researcher through Prolific.");
   }
   S.elapsed_ms ??= Date.now() - S.t0;
@@ -138,7 +137,7 @@ async function done() {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(data));
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
     const result = await DataPipe.saveData({
-      experiment_id:CONFIG.experimentId, filename:"speaker-" + S.fileId + "-" + hash + ".json",
+      experiment_id:CONFIG.experimentId, filename:"speaker-d2-" + S.fileId + "-" + hash + ".json",
       data,
     });
     const duplicate = ["FILE_EXISTS","OSF_FILE_EXISTS"].includes(result.body?.error);
